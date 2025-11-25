@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  telegramId    String    @unique
+  walletAddress String?   @unique
+  username      String?
+  firstName     String?
+  score         Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  messages      Message[]
+  reactions     Reaction[]
+  createdCommunities Community[] @relation("CreatedCommunities")
+}
+
+model Community {
+  id              Int       @id @default(autoincrement())
+  name            String
+  telegramChatId  String    @unique
+  createdByUserId Int
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  messages        Message[]
+  creator         User      @relation("CreatedCommunities", fields: [createdByUserId], references: [id])
+}
+
+model Message {
+  id              Int        @id @default(autoincrement())
+  content         String
+  userId          Int
+  communityId     Int
+  telegramMessageId String?  @unique
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  user            User       @relation(fields: [userId], references: [id])
+  community       Community  @relation(fields: [communityId], references: [id])
+  reactions       Reaction[]
+}
+
+model Reaction {
+  id        Int      @id @default(autoincrement())
+  type      String
+  value     Int      // Positive or negative value
+  messageId Int
+  userId    Int
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, messageId, type]) // One reaction of a type per user per message
+}
